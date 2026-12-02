@@ -55,7 +55,7 @@ export function exportInventory(inventory) {
     "Модел телефон":     i.phone_model || "",
     "Цвят":              i.phone_color || "",
     "Памет":             i.phone_storage || "",
-    "IMEI":              i.phone_imei || "",
+    "IMEI":              i.phone_imei || (() => { const m = (i.notes || "").match(/IMEI:\s*([^\s,;]+)/i); return (m && m[1] !== "—") ? m[1] : ""; })(),
   }));
 
   const ws = XLSX.utils.json_to_sheet(rows);
@@ -394,6 +394,249 @@ export async function parseDismantleExcel(file) {
         });
 
         resolve(records);
+      } catch (err) { reject(err); }
+    };
+    reader.onerror = reject;
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+// ── ПЪЛЕН BACKUP / RESTORE ────────────────────────────────────────────────────
+
+export function exportFullBackup({
+  orders = [], inventory = [], technicians = [], expenses = [],
+  cashReg = [], accSales = [], buybacks = [], partsSales = [],
+  phoneSales = [], stockOrders = [], supplierDebts = [], trash = [],
+  monthlyExpenses = [], dismantleRecs = [], chatMessages = [],
+} = {}) {
+  const wb = XLSX.utils.book_new();
+
+  const addSheet = (name, rows) => {
+    if (!rows || rows.length === 0) return;
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), name);
+  };
+
+  // Сервиз
+  addSheet("Сервиз", orders.map(o => ({
+    id: o.id, client_name: o.client_name, phone: o.phone, email: o.email || "",
+    device_type: o.device_type || "", brand: o.brand || "", model: o.model || "",
+    serial_number: o.serial_number || "", problem: o.problem || "",
+    description: o.description || "", status: o.status, technician: o.technician || "",
+    price: Number(o.price || 0), deposit: Number(o.deposit || 0),
+    date_in: o.date_in || "", date_out: o.date_out || "",
+    email_sent: o.email_sent ? "TRUE" : "FALSE", notes: o.notes || "",
+    parts: JSON.stringify(o.parts || []), photos: JSON.stringify(o.photos || []),
+  })));
+
+  // Склад
+  addSheet("Склад", inventory.map(i => ({
+    id: i.id, name: i.name, category: i.category || "", sku: i.sku || "",
+    quantity: Number(i.quantity || 0), min_qty: Number(i.min_qty || 0),
+    price: Number(i.price || 0), cost: Number(i.cost || 0),
+    supplier: i.supplier || "", location: i.location || "",
+    payment_status: i.payment_status || "", payment_method: i.payment_method || "",
+    notes: i.notes || "", supplier_note: i.supplier_note || "",
+    phone_brand: i.phone_brand || "", phone_model: i.phone_model || "",
+    phone_color: i.phone_color || "", phone_storage: i.phone_storage || "",
+    phone_imei: i.phone_imei || (() => { const m = (i.notes || "").match(/IMEI:\s*([^\s,;]+)/i); return (m && m[1] !== "—") ? m[1] : ""; })(),
+    created_at: i.created_at || "",
+  })));
+
+  // Разходи
+  addSheet("Разходи", (expenses || []).map(e => ({
+    id: e.id, date: e.date || "", amount: Number(e.amount || 0),
+    category: e.category || "", description: e.description || "",
+    payment_method: e.payment_method || "", notes: e.notes || "",
+    created_at: e.created_at || "",
+  })));
+
+  // Каса
+  addSheet("Каса", (cashReg || []).map(c => ({
+    id: c.id, date: c.date || "", type: c.type || "",
+    amount: Number(c.amount || 0), description: c.description || "",
+    category: c.category || "", reference_id: c.reference_id || "",
+    created_at: c.created_at || "",
+  })));
+
+  // Аксесоари
+  addSheet("Аксесоари", (accSales || []).map(a => ({
+    id: a.id, date: a.date || "", client_name: a.client_name || "",
+    items: JSON.stringify(a.items || []), total: Number(a.total || 0),
+    payment_method: a.payment_method || "", notes: a.notes || "",
+    created_at: a.created_at || "",
+  })));
+
+  // Изкупуване
+  addSheet("Изкупуване", (buybacks || []).map(b => ({
+    id: b.id, date: b.date || "", client_name: b.client_name || "",
+    phone: b.phone || "", brand: b.brand || "", model: b.model || "",
+    imei: b.imei || "", color: b.color || "", storage: b.storage || "",
+    condition: b.condition || "", price: Number(b.price || 0),
+    payment_method: b.payment_method || "", notes: b.notes || "",
+    added_to_inventory: b.added_to_inventory ? "TRUE" : "FALSE",
+    created_at: b.created_at || "",
+  })));
+
+  // Продажба части
+  addSheet("Продажба части", (partsSales || []).map(p => ({
+    id: p.id, date: p.date || "", client_name: p.client_name || "",
+    phone: p.phone || "", items: JSON.stringify(p.items || []),
+    total: Number(p.total || 0), payment_method: p.payment_method || "",
+    notes: p.notes || "", created_at: p.created_at || "",
+  })));
+
+  // Продажба телефони
+  addSheet("Продажба телефони", (phoneSales || []).map(p => ({
+    id: p.id, date: p.date || "", client_name: p.client_name || "",
+    phone: p.phone || "", brand: p.brand || "", model: p.model || "",
+    imei: p.imei || "", color: p.color || "", storage: p.storage || "",
+    price: Number(p.price || 0), payment_method: p.payment_method || "",
+    notes: p.notes || "", inventory_id: p.inventory_id || "",
+    created_at: p.created_at || "",
+  })));
+
+  // Поръчки части
+  addSheet("Поръчки части", (stockOrders || []).map(o => ({
+    id: o.id, date: o.date || "", supplier: o.supplier || "",
+    items: JSON.stringify(o.items || []), total: Number(o.total || 0),
+    status: o.status || "", payment_method: o.payment_method || "",
+    notes: o.notes || "", created_at: o.created_at || "",
+  })));
+
+  // Задължения
+  addSheet("Задължения", (supplierDebts || []).map(d => ({
+    id: d.id, supplier: d.supplier || "", amount: Number(d.amount || 0),
+    paid: Number(d.paid || 0), date: d.date || "", due_date: d.due_date || "",
+    description: d.description || "", status: d.status || "",
+    created_at: d.created_at || "",
+  })));
+
+  // Техници
+  addSheet("Техници", (technicians || []).map(t => ({
+    id: t.id, name: t.name, phone: t.phone || "", email: t.email || "",
+    specialization: t.specialization || "", active: t.active ? "TRUE" : "FALSE",
+    created_at: t.created_at || "",
+  })));
+
+  // Кошче
+  addSheet("Кошче", (trash || []).map(t => ({
+    id: t.id, record_type: t.record_type || "",
+    record_data: JSON.stringify(t.record_data || {}),
+    deleted_at: t.deleted_at || "", created_at: t.created_at || "",
+  })));
+
+  // Месечни разходи
+  addSheet("Месечни разходи", (monthlyExpenses || []).map(e => ({
+    id: e.id, month: e.month || "", category: e.category || "",
+    amount: Number(e.amount || 0), description: e.description || "",
+    created_at: e.created_at || "",
+  })));
+
+  // За разглобяване
+  addSheet("За разглобяване", (dismantleRecs || []).map(r => ({
+    id: r.id, date: r.date || "", brand: r.brand || "", model: r.model || "",
+    imei: r.imei || "", color: r.color || "", storage: r.storage || "",
+    purchase_price: Number(r.purchase_price || 0), status: r.status || "",
+    parts_status: JSON.stringify(r.parts_status || {}),
+    custom_parts: (r.custom_parts || []).join("|"),
+    notes: r.notes || "", created_at: r.created_at || "",
+  })));
+
+  // Чат
+  addSheet("Чат", (chatMessages || []).map(m => ({
+    id: m.id, user_name: m.user_name || "", message: m.message || "",
+    created_at: m.created_at || "",
+  })));
+
+  XLSX.writeFile(wb, `SnRepairPro_FullBackup_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+
+export async function parseFullBackup(file) {
+  const toNum = v => parseFloat(String(v || "0").replace(/[^\d.,]/g, "").replace(",", ".")) || 0;
+  const toBool = v => v === true || v === "TRUE" || v === 1;
+  const toStr = v => v === null || v === undefined ? "" : String(v).trim();
+  const toDate = v => {
+    if (!v) return null;
+    if (typeof v === "number") return new Date((v - 25569) * 86400 * 1000).toISOString().split("T")[0];
+    const s = String(v).trim();
+    const bg = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+    if (bg) return `${bg[3]}-${bg[2].padStart(2,"0")}-${bg[1].padStart(2,"0")}`;
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const d = new Date(s); return isNaN(d) ? null : d.toISOString().split("T")[0];
+  };
+  const tryJSON = (v, fallback) => { try { return JSON.parse(v || "{}"); } catch { return fallback; } };
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+        const sheet = name => {
+          const ws = wb.Sheets[name];
+          return ws ? XLSX.utils.sheet_to_json(ws, { defval: "" }) : [];
+        };
+
+        resolve({
+          orders: sheet("Сервиз").map(r => ({
+            ...r,
+            price: toNum(r.price), deposit: toNum(r.deposit),
+            email_sent: toBool(r.email_sent),
+            date_in: toDate(r.date_in), date_out: toDate(r.date_out) || null,
+            parts: tryJSON(r.parts, []), photos: tryJSON(r.photos, []),
+            email: toStr(r.email), notes: toStr(r.notes),
+          })),
+          inventory: sheet("Склад").map(r => ({
+            ...r,
+            quantity: toNum(r.quantity), min_qty: toNum(r.min_qty),
+            price: toNum(r.price), cost: toNum(r.cost),
+          })),
+          expenses: sheet("Разходи").map(r => ({
+            ...r, amount: toNum(r.amount), date: toDate(r.date),
+          })),
+          cashReg: sheet("Каса").map(r => ({
+            ...r, amount: toNum(r.amount), date: toDate(r.date),
+          })),
+          accSales: sheet("Аксесоари").map(r => ({
+            ...r, total: toNum(r.total), date: toDate(r.date),
+            items: tryJSON(r.items, []),
+          })),
+          buybacks: sheet("Изкупуване").map(r => ({
+            ...r, price: toNum(r.price), date: toDate(r.date),
+            added_to_inventory: toBool(r.added_to_inventory),
+          })),
+          partsSales: sheet("Продажба части").map(r => ({
+            ...r, total: toNum(r.total), date: toDate(r.date),
+            items: tryJSON(r.items, []),
+          })),
+          phoneSales: sheet("Продажба телефони").map(r => ({
+            ...r, price: toNum(r.price), date: toDate(r.date),
+          })),
+          stockOrders: sheet("Поръчки части").map(r => ({
+            ...r, total: toNum(r.total), date: toDate(r.date),
+            items: tryJSON(r.items, []),
+          })),
+          supplierDebts: sheet("Задължения").map(r => ({
+            ...r, amount: toNum(r.amount), paid: toNum(r.paid),
+            date: toDate(r.date), due_date: toDate(r.due_date) || null,
+          })),
+          technicians: sheet("Техници").map(r => ({
+            ...r, active: toBool(r.active),
+          })),
+          trash: sheet("Кошче").map(r => ({
+            ...r, record_data: tryJSON(r.record_data, {}),
+            deleted_at: toDate(r.deleted_at),
+          })),
+          monthlyExpenses: sheet("Месечни разходи").map(r => ({
+            ...r, amount: toNum(r.amount),
+          })),
+          dismantleRecs: sheet("За разглобяване").map(r => ({
+            ...r, purchase_price: toNum(r.purchase_price),
+            date: toDate(r.date),
+            parts_status: tryJSON(r.parts_status, {}),
+            custom_parts: toStr(r.custom_parts).split("|").filter(Boolean),
+          })),
+          chatMessages: sheet("Чат").map(r => ({ ...r })),
+        });
       } catch (err) { reject(err); }
     };
     reader.onerror = reject;
