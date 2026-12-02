@@ -35,22 +35,35 @@ export function exportOrders(orders, filename = "porachki") {
 
 export function exportInventory(inventory) {
   const rows = inventory.map(i => ({
-    "ID":              i.id,
-    "Наименование":    i.name,
-    "Категория":       i.category || "",
-    "SKU":             i.sku || "",
-    "Наличност (бр.)": Number(i.quantity || 0),
-    "Мин. наличност":  Number(i.min_qty || 0),
-    "Статус":          i.quantity <= i.min_qty ? "⚠️ НИСКО" : "✅ ОК",
-    "Продажна цена":   Number(i.price || 0),
-    "Себестойност":    Number(i.cost || 0),
-    "Стойност склад":  Number(i.quantity || 0) * Number(i.price || 0),
-    "Доставчик":       i.supplier || "",
-    "Локация":         i.location || "",
+    "ID":                i.id,
+    "Наименование":      i.name,
+    "Категория":         i.category || "",
+    "SKU":               i.sku || "",
+    "Наличност (бр.)":   Number(i.quantity || 0),
+    "Мин. наличност":    Number(i.min_qty || 0),
+    "Статус":            i.quantity <= i.min_qty ? "⚠️ НИСКО" : "✅ ОК",
+    "Продажна цена":     Number(i.price || 0),
+    "Себестойност":      Number(i.cost || 0),
+    "Стойност склад":    Number(i.quantity || 0) * Number(i.price || 0),
+    "Доставчик":         i.supplier || "",
+    "Локация":           i.location || "",
+    "Статус плащане":    i.payment_status || "",
+    "Начин плащане":     i.payment_method || "",
+    "Бележки":           i.notes || "",
+    "Бел. доставчик":    i.supplier_note || "",
+    "Марка телефон":     i.phone_brand || "",
+    "Модел телефон":     i.phone_model || "",
+    "Цвят":              i.phone_color || "",
+    "Памет":             i.phone_storage || "",
+    "IMEI":              i.phone_imei || "",
   }));
 
   const ws = XLSX.utils.json_to_sheet(rows);
-  ws["!cols"] = [{wch:36},{wch:28},{wch:14},{wch:12},{wch:14},{wch:14},{wch:10},{wch:14},{wch:14},{wch:14},{wch:18},{wch:12}];
+  ws["!cols"] = [
+    {wch:36},{wch:28},{wch:14},{wch:12},{wch:14},{wch:14},{wch:10},
+    {wch:14},{wch:14},{wch:14},{wch:18},{wch:12},{wch:16},{wch:16},
+    {wch:20},{wch:20},{wch:16},{wch:16},{wch:12},{wch:20},
+  ];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Склад");
   XLSX.writeFile(wb, `sklad_${new Date().toISOString().slice(0,10)}.xlsx`);
@@ -167,11 +180,22 @@ const COL_MAP_INVENTORY = {
   "категория": "category", "category": "category", "вид": "category",
   "sku": "sku", "код": "sku", "code": "sku",
   "наличност": "quantity", "quantity": "quantity", "бр": "quantity", "бройки": "quantity", "qty": "quantity",
-  "мин. наличност": "min_qty", "минимум": "min_qty", "min": "min_qty", "min_qty": "min_qty",
+  "наличност (бр)": "quantity", "наличност (бр.)": "quantity",
+  "мин. наличност": "min_qty", "минимум": "min_qty", "min": "min_qty", "min_qty": "min_qty", "мин.": "min_qty",
   "цена": "price", "price": "price", "продажна цена": "price",
-  "себестойност": "cost", "cost": "cost", "покупна цена": "cost",
+  "продажна цена (€)": "price", "продажна цена (лв.)": "price",
+  "себестойност": "cost", "cost": "cost", "покупна цена": "cost", "себестойност (€)": "cost",
   "доставчик": "supplier", "supplier": "supplier",
   "локация": "location", "location": "location", "място": "location",
+  "бележки": "notes", "notes": "notes",
+  "бел. доставчик": "supplier_note", "supplier_note": "supplier_note", "бележка доставчик": "supplier_note",
+  "статус плащане": "payment_status", "payment_status": "payment_status",
+  "начин плащане": "payment_method", "payment_method": "payment_method",
+  "марка телефон": "phone_brand", "phone_brand": "phone_brand",
+  "модел телефон": "phone_model", "phone_model": "phone_model",
+  "цвят": "phone_color", "phone_color": "phone_color", "color": "phone_color",
+  "памет": "phone_storage", "phone_storage": "phone_storage", "storage": "phone_storage", "gb": "phone_storage",
+  "imei": "phone_imei", "phone_imei": "phone_imei",
 };
 
 function normalizeKey(key) {
