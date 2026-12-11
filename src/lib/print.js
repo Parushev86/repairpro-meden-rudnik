@@ -29,6 +29,8 @@ export function downloadProtocolTXT(order) {
     'Аванс: € ' + (order.deposit || '0.00'),
     'Плащане: ' + (order.payment_method || '—'),
     '',
+    'При непотърсена техника повече от 30 дни, устройството се разглобява и продава.',
+    '',
     '='.repeat(44),
     'Генериран: ' + new Date().toLocaleString('bg-BG'),
   ];
@@ -70,6 +72,7 @@ const LANG = {
     notes: "Забележки",
     notesTitle: "Забележки:",
     warning: "⚠️ Сервизът не носи отговорност за данни на устройството. Препоръчва се предварително архивиране.",
+    unclaimed: "При непотърсена техника повече от 30 дни, устройството се разглобява и продава.",
     warrantyText: (d) => `Гаранцията е ${d} дни и важи само за извършения ремонт.`,
     handedBy: "Предал",
     receivedBy: "Приел",
@@ -102,6 +105,7 @@ const LANG = {
     notes: "Заметки",
     notesTitle: "Заметки:",
     warning: "⚠️ Сервис не несёт ответственности за данные на устройстве. Рекомендуется предварительное резервное копирование.",
+    unclaimed: "Если устройство не востребовано более 30 дней, оно разбирается и продаётся.",
     warrantyText: (d) => `Гарантия составляет ${d} дней и распространяется только на выполненный ремонт.`,
     handedBy: "Сдал",
     receivedBy: "Принял",
@@ -134,6 +138,7 @@ const LANG = {
     notes: "Notes",
     notesTitle: "Notes:",
     warning: "⚠️ The service is not responsible for data on the device. Backup is recommended beforehand.",
+    unclaimed: "Devices not collected within 30 days will be dismantled and sold.",
     warrantyText: (d) => `Warranty is ${d} days and covers only the performed repair.`,
     handedBy: "Handed over by",
     receivedBy: "Received by",
@@ -166,6 +171,7 @@ const LANG = {
     notes: "Bemerkungen",
     notesTitle: "Bemerkungen:",
     warning: "⚠️ Der Service übernimmt keine Haftung für Daten auf dem Gerät. Vorherige Sicherung wird empfohlen.",
+    unclaimed: "Nicht abgeholte Geräte werden nach mehr als 30 Tagen zerlegt und verkauft.",
     warrantyText: (d) => `Die Garantie beträgt ${d} Tage und gilt nur für die durchgeführte Reparatur.`,
     handedBy: "Übergeben von",
     receivedBy: "Angenommen von",
@@ -198,6 +204,8 @@ function txtLang(order, l) {
     T.partsUsed + ': ' + parts,
     T.deposit + ': € ' + (order.deposit || '0.00'),
     T.totalDue + ': € ' + (order.total_price || order.price || '0.00'),
+    '',
+    T.unclaimed,
     '',
     '='.repeat(44),
     T.footer(new Date().toLocaleString(l === 'bg' ? 'bg-BG' : l === 'ru' ? 'ru-RU' : l === 'de' ? 'de-DE' : 'en-US')),
@@ -279,7 +287,8 @@ ${['bg', 'ru', 'en', 'de'].map(lang => {
 ${order.notes ? `<div style="padding:10px 14px;background:#f8fafc;border-radius:6px;font-size:12px;color:#555;margin-bottom:16px"><strong>${T.notesTitle}</strong> ${order.notes}</div>` : ""}
 <div class="warranty">
   ${T.warning}<br/>
-  ${T.warrantyText(order.warranty_days || 90)}
+  ${T.warrantyText(order.warranty_days || 90)}<br/>
+  <strong>${T.unclaimed}</strong>
 </div>
 <div style="margin-top:12px;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#374151;line-height:1.8;">
   <strong>${lang === 'ru' ? '💰 Цены на диагностику' : lang === 'en' ? '💰 Diagnostic prices' : lang === 'de' ? '💰 Diagnosepreise' : '💰 Цени за диагностика'}:</strong><br/>
@@ -349,6 +358,8 @@ function downloadTXT() {
       T.partsUsed + ': ' + parts,
       T.deposit + ': € ' + (order.deposit || '0.00'),
       T.totalDue + ': € ' + (order.total_price || order.price || '0.00'),
+      '',
+      T.unclaimed,
       '',
       '='.repeat(44),
       T.footer(new Date().toLocaleString(activeLang === 'bg' ? 'bg-BG' : activeLang === 'ru' ? 'ru-RU' : activeLang === 'de' ? 'de-DE' : 'en-US')),
