@@ -960,9 +960,7 @@ function PartsSaleModal({ sale, inventory, onSave, onClose, isAdmin = false }) {
                 );
               })}
               {filteredInv.length === 0 && <p style={{ color: "#475569", fontSize: 12, padding: "8px 0" }}>Няма намерени артикули</p>}
-            </div>
-
-          )}
+               </div>
           </>)}
           {!manualMode && items.length > 0 && (
             <div style={{ marginTop: 12, background: "#0f172a", borderRadius: 10, padding: 10 }}>
