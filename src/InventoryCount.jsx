@@ -76,6 +76,7 @@ export default function InventoryCount({ inventory, setInventory, notify, addLog
   const [deleteZeros, setDeleteZeros] = useState(false);
   const [applying, setApplying] = useState(null); // { done, total }
   const inputRefs = useRef({});
+  const searchRef = useRef();
   const importRef = useRef();
   const invRef = useRef(inventory);
   invRef.current = inventory;
@@ -137,7 +138,7 @@ export default function InventoryCount({ inventory, setInventory, notify, addLog
   const locs = useMemo(() => ["Всички", "(без локация)", ...new Set(inventory.map(i => i.location).filter(Boolean))].sort((a, b) => (a === "Всички" ? -1 : b === "Всички" ? 1 : a.localeCompare(b, "bg"))), [inventory]);
 
   const filtered = useMemo(() => {
-    const q = search.toLowerCase().trim();
+    const tokens = search.toLowerCase().split(/\s+/).filter(Boolean);
     const list = inventory.filter(i => {
       if (cat !== "Всички" && i.category !== cat) return false;
       if (loc !== "Всички") {
@@ -147,15 +148,10 @@ export default function InventoryCount({ inventory, setInventory, notify, addLog
       if (status === "todo" && isDone(i.id)) return false;
       if (status === "done" && !isDone(i.id)) return false;
       if (status === "diff" && !(isDone(i.id) && diffOf(i.id) !== 0)) return false;
-      if (!q) return true;
-      return (
-        (i.name || "").toLowerCase().includes(q) ||
-        (i.sku || "").toLowerCase().includes(q) ||
-        imeiOf(i).toLowerCase().includes(q) ||
-        (i.location || "").toLowerCase().includes(q) ||
-        (i.category || "").toLowerCase().includes(q) ||
-        (i.notes || "").toLowerCase().includes(q)
-      );
+      if (!tokens.length) return true;
+      const hay = [i.name, i.sku, imeiOf(i), i.location, i.category, i.supplier, i.phone_brand, i.phone_model, i.notes]
+        .filter(Boolean).join(" ").toLowerCase();
+      return tokens.every(t => hay.includes(t));
     });
     return list.sort((a, b) =>
       (a.location || "~").localeCompare(b.location || "~", "bg") ||
@@ -166,10 +162,19 @@ export default function InventoryCount({ inventory, setInventory, notify, addLog
 
   const visible = filtered.slice(0, limit);
 
+  const focusSearch = () => {
+    const el = searchRef.current;
+    if (el) { el.focus(); el.select(); }
+  };
   const focusNext = id => {
     const idx = visible.findIndex(i => i.id === id);
     const next = visible[idx + 1];
-    if (next && inputRefs.current[next.id]) inputRefs.current[next.id].focus();
+    // при търсене на един артикул (напр. със скенер) Enter връща курсора в търсачката
+    if (search.trim() && (filtered.length === 1 || !next)) { focusSearch(); return; }
+    if (next && inputRefs.current[next.id]) {
+      inputRefs.current[next.id].focus();
+      inputRefs.current[next.id].select();
+    }
   };
 
   // Enter в търсенето: ако е останал един ред → фокус върху неговото количество (удобно със скенер)
@@ -492,12 +497,26 @@ export default function InventoryCount({ inventory, setInventory, notify, addLog
 
       {/* Филтри */}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10, alignItems: "center" }}>
-        <input
-          placeholder="🔍 Име, SKU, IMEI, локация... (Enter = към количеството)"
-          value={search} onChange={e => setSearch(e.target.value)}
-          onKeyDown={e => { if (e.key === "Enter") onSearchEnter(); }}
-          style={{ ...inp, flex: 1, minWidth: 240 }}
-        />
+        <div style={{ position: "relative", flex: 1, minWidth: 260 }}>
+          <input
+            ref={searchRef}
+            autoFocus
+            placeholder="🔍 Търси: име, SKU, IMEI, локация… (може няколко думи)"
+            value={search} onChange={e => setSearch(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === "Enter") onSearchEnter();
+              if (e.key === "Escape") setSearch("");
+            }}
+            style={{ ...inp, width: "100%", paddingRight: 34 }}
+          />
+          {search && (
+            <button
+              onClick={() => { setSearch(""); searchRef.current && searchRef.current.focus(); }}
+              title="Изчисти (Esc)"
+              style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", background: "transparent", border: "none", color: C.soft, fontSize: 18, cursor: "pointer", lineHeight: 1 }}
+            >×</button>
+          )}
+        </div>
         <select value={cat} onChange={e => setCat(e.target.value)} style={inp}>{cats.map(c => <option key={c}>{c}</option>)}</select>
         <select value={loc} onChange={e => setLoc(e.target.value)} style={inp}>{locs.map(l => <option key={l}>{l}</option>)}</select>
         <select value={status} onChange={e => setStatus(e.target.value)} style={inp}>
@@ -578,7 +597,10 @@ export default function InventoryCount({ inventory, setInventory, notify, addLog
           <Btn2 color={C.soft} onClick={() => setLimit(l => l + PAGE)}>Покажи още ({filtered.length - visible.length})</Btn2>
         </div>
       )}
-      <div style={{ color: C.mute, fontSize: 11, marginTop: 8 }}>Показани {visible.length} от {filtered.length} (общо {stats.total}).</div>
+      <div style={{ color: C.mute, fontSize: 11, marginTop: 8 }}>
+        {search.trim() ? <>Намерени <b style={{ color: C.text }}>{filtered.length}</b> артикула за „{search.trim()}“. </> : null}
+        Показани {visible.length} от {filtered.length} (общо {stats.total}).
+      </div>
 
       {/* Долна лента */}
       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
