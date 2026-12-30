@@ -1,4 +1,4 @@
-// ЧАСТ 1
+// ЧАСТ 1 
 import { useState, useEffect, useCallback, useRef, memo } from "react";
 import * as XLSX from "xlsx";
 import { getSupabase, resetSupabase, fetchOrders, fetchInventory, fetchTechnicians, upsertOrder, deleteOrder as dbDeleteOrder, upsertInventory, deleteInventory as dbDeleteInv, upsertTechnician, deleteTechnician as dbDeleteTech, subscribeOrders, subscribeInventory, logActivity, fetchActivityLog } from "./lib/supabase.js";
