@@ -11,6 +11,7 @@ import { exportDailyReport } from "./lib/excel_daily.js";
 import { fetchExpenses, upsertExpense, deleteExpense, fetchCashRegister, upsertCashRegister, fetchAccessorySales, upsertAccessorySale, deleteAccessorySale, fetchBuybacks, upsertBuyback, deleteBuyback, fetchPartsSales, upsertPartsSale, deletePartsSale, fetchPhoneSales, upsertPhoneSale, deletePhoneSale, fetchStockOrders, upsertStockOrder, deleteStockOrder, fetchSupplierDebts, upsertSupplierDebt, deleteSupplierDebt, moveToTrash, fetchTrash, restoreFromTrash, deleteFromTrash, cleanExpiredTrash, fetchDismantle, upsertDismantle, deleteDismantle, fetchMonthlyExpenses } from "./lib/db2.js";
 import { ExpensesTab, AccessorySalesTab, BuybacksTab, PartsSalesTab, PhoneSalesTab, StockOrdersTab, SupplierDebtsTab, DismantleTab } from "./modules.jsx";
 import ChatTab from "./ChatTab.jsx";
+import InventoryCount from "./InventoryCount.jsx";
 
 const isElectron = typeof window !== "undefined" && !!window.electronAPI;
 
@@ -542,7 +543,7 @@ export default function App() {
   // ── Current user & role ──────────────────────────────────────────────────────
   const currentUser = (() => { try { return JSON.parse(sessionStorage.getItem("rp_user") || "{}"); } catch { return {}; } })();
   const isAdmin = currentUser.role === "Администратор" || currentUser.role === "admin";
-            const ADMIN_TABS = ["analytics", "technicians", "daily", "users", "trash", "chronology"];
+            const ADMIN_TABS = ["analytics", "technicians", "daily", "users", "trash", "chronology", "invcount"];
   useEffect(() => {
     if (!isAdmin && ADMIN_TABS.includes(tab)) setTab("orders");
     if (tab === "dashboard" || tab === "reports") setTab("analytics");
@@ -608,6 +609,7 @@ export default function App() {
                     {tab === "analytics" && isAdmin && <AnalyticsPage orders={orders} lowStock={lowStock} activeOrders={activeOrders} readyOrders={readyOrders} technicians={technicians} onNewOrder={() => setOrderModal("new")} onExport={() => exportFullReport(orders, inventory, technicians)} notify={notify} accSales={accSales} partsSales={partsSales} phoneSales={phoneSales} inventory={inventory} />}
           {tab === "orders" && <OrdersTab orders={filteredOrders} allOrders={orders} search={search} setSearch={setSearch} filterStatus={filterStatus} setFilterStatus={setFilterStatus} filterDevice={filterDevice} setFilterDevice={setFilterDevice} onNew={() => setOrderModal("new")} onEdit={setOrderModal} onDelete={handleDeleteOrder} onPrint={printProtocol} onLabel={printLabel} onDownloadTXT={downloadProtocolTXT} onWarranty={printWarranty} onExport={isAdmin ? () => exportOrders(orders) : null} onImport={isAdmin ? () => setImportModal("orders") : null} inventory={inventory} setInventory={setInventory} upsertOrder={upsertOrder} />}
           {tab === "inventory" && <InventoryTab inventory={inventory} lowStock={lowStock} onNew={() => setInvModal({})} onEdit={setInvModal} onDelete={handleDeleteInv} onExport={isAdmin ? () => exportInventory(inventory) : null} onImport={isAdmin ? () => setImportModal("inventory") : null} />}
+          {tab === "invcount" && isAdmin && <InventoryCount inventory={inventory} setInventory={setInventory} notify={notify} addLog={addLog} />}
           
           {tab === "technicians" && isAdmin && <TechniciansTab technicians={technicians} orders={orders} onSave={saveTech} onDelete={handleDeleteTech} onExport={() => exportTechReport(technicians, orders)} />}
           {tab === "daily" && isAdmin && <DailyReport orders={orders} inventory={inventory} expenses={expenses} accSales={accSales} partsSales={partsSales} phoneSales={phoneSales} cashReg={cashReg} monthlyExpenses={monthlyExpenses} onSaveCash={async r => {
@@ -1148,6 +1150,7 @@ function Sidebar({ tab, setTab, readyOrders, lowStock, activeOrders, orders, con
             ["debts", "💳", "Задължения", null],
                         ...(!isAdmin ? [] : [
               ["chronology", "📋", "Хронология", null],
+["invcount", "📋", "Инвентаризация", null],
               ["analytics", "📊", "Анализи", null],
               ["technicians", "👨‍🔧", "Техници", null],
               ["daily", "🧾", "Дневен отчет", null],
