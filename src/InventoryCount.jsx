@@ -686,3 +686,4 @@ export default function InventoryCount({ inventory, setInventory, notify, addLog
     </div>
   );
 }
+
