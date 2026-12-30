@@ -3141,15 +3141,9 @@ function InventoryTab({ inventory, lowStock, onNew, onEdit, onDelete, onExport, 
       if (itemDate !== dateFilter) return false;
     }
     if (q === "__lowstock__") return Number(i.quantity) <= Number(i.min_qty);
-    if (!q) return true;
-    return (
-      (i.name || "").toLowerCase().includes(q) ||
-      (i.category || "").toLowerCase().includes(q) ||
-      (i.supplier || "").toLowerCase().includes(q) ||
-      (i.sku || "").toLowerCase().includes(q) ||
-      (i.location || "").toLowerCase().includes(q) ||
-      (i.notes || "").toLowerCase().includes(q)
-    );
+        if (!q) return true;
+    const hay = [i.name, i.category, i.supplier, i.sku, i.location, i.notes, i.supplier_note, i.phone_brand, i.phone_model, i.phone_color, i.phone_storage, i.phone_imei].filter(Boolean).join(" ").toLowerCase();
+    return q.split(/\s+/).every(t => hay.includes(t));
   });
 
   const totalValue = inventory.reduce((s, i) => s + Number(i.quantity || 0) * Number(i.price || 0), 0);
@@ -3207,12 +3201,21 @@ function InventoryTab({ inventory, lowStock, onNew, onEdit, onDelete, onExport, 
         </div>
       )}
       <div style={{ display: "flex", gap: 10, marginBottom: 10, flexWrap: "wrap", alignItems: "center" }}>
-        <input
-          placeholder="🔍  Търси по наименование, категория, доставчик, SKU, локация..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          style={{ flex: 1, minWidth: 200, boxSizing: "border-box" }}
-        />
+                <div style={{ position: "relative", flex: 1, minWidth: 200 }}>
+          <input
+            placeholder="🔍  Търси: име, SKU, IMEI, доставчик, локация… (може няколко думи)"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            onKeyDown={e => { if (e.key === "Escape") setSearch(""); }}
+            style={{ width: "100%", boxSizing: "border-box", paddingRight: 32 }}
+          />
+          {search && (
+            <button onClick={() => setSearch("")} title="Изчисти (Esc)" style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", background: "transparent", border: "none", color: "#94a3b8", fontSize: 18, cursor: "pointer", lineHeight: 1 }}>×</button>
+          )}
+        </div>
+        {search.trim() && search.trim() !== "__lowstock__" && (
+          <span style={{ fontSize: 12, color: "#94a3b8", whiteSpace: "nowrap" }}>Намерени: <b style={{ color: "#e2e8f0" }}>{filtered.length}</b></span>
+        )}
         <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
           <label style={{ fontSize: 11, color: "#64748b", fontWeight: 600, whiteSpace: "nowrap" }}>📅 Заприходено на:</label>
           <input type="date" value={dateFilter} onChange={e => setDateFilter(e.target.value)} style={{ width: 160 }} />
